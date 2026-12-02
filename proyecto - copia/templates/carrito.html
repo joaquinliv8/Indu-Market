@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Carrito de compras</title>
+    <!-- Estilos de Bootstrap 4 y estilos propios del proyecto -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
+</head>
+
+<body>
+    <!-- Barra superior con logo, navegación, enlace al carrito y botones de sesión -->
+    <div class="d-flex flex-column flex-md-row align-items-center p-3 px-md-4 mb-3 bg-white border-bottom shadow-sm">
+        <h5 class="my-0 mr-md-auto font-weight-normal">
+            <a href="{{ url_for('inicio') }}">
+                <img src="{{ url_for('static', filename='logo_horizontal.png') }}" alt="Indu Market" height="50">
+            </a>
+        </h5>
+
+        <nav class="my-2 my-md-0 mr-md-3">
+            <a class="p-2 text-dark" href="{{ url_for('productos') }}">Productos</a>
+            <!-- El carrito en la barra solo se muestra a usuarios con rol COMPRADOR -->
+            {% if session["usuario"] and session["rol"] == "COMPRADOR" %}
+            <a class="p-2 text-dark d-inline-flex align-items-center" href="{{ url_for('ver_carrito') }}">
+                <img src="{{ url_for('static', filename='carrito.png') }}" alt="Carrito" width="20" height="20" class="mr-1">
+                <span>({{ total_carrito }})</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <!-- Botones según si el usuario tiene sesión iniciada o no -->
+        {% if not session["usuario"] %}
+        <a class="btn btn-outline-primary" href="{{ url_for('registrar_usuario') }}">Registrarse</a>
+        {% endif %}
+        {% if session["usuario"] %}
+        <a class="btn btn-outline-danger" style="margin-left: 10px;" href="{{ url_for('cerrar_sesion') }}">Cerrar Sesión</a>
+        {% else %}
+        <a class="btn btn-outline-success" style="margin-left: 10px;" href="{{ url_for('inicio_sesion') }}">Iniciar Sesión</a>
+        {% endif %}
+    </div>
+
+    <!-- Título de la vista del carrito -->
+    <div class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
+        <h1 class="display-4">Carrito</h1>
+        <p class="lead">Revisa tus productos y finaliza tu compra</p>
+    </div>
+
+    <div class="container">
+        <!-- Mensajes flash enviados desde Flask -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                {% if category == "success" %}
+                <div class="alert alert-success"><strong>¡Excelente!</strong> {{ message }}</div>
+                {% else %}
+                <div class="alert alert-danger"><strong>¡Oh rayos!</strong> {{ message }}</div>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Alerta oculta que se muestra si falla alguna validación de pago en el navegador -->
+        <div id="alerta-pago" class="alert alert-danger" style="display: none;" role="alert">
+            <strong>¡Oh rayos!</strong> <span id="alerta-pago-texto"></span>
+        </div>
+
+        {% if items|length > 0 %}
+        <!-- Tabla con los productos agregados al carrito -->
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Precio</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Subtotal</th>
+                    <th scope="col">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.codigo }}</td>
+                    <td>{{ item.nombre }}</td>
+                    <td>{{ item.precio }}</td>
+                    <td>{{ item.cantidad }}</td>
+                    <td>{{ item.subtotal }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('eliminar_carrito', codigo=item.codigo) }}">
+                            <button type="submit" class="btn btn-danger btn-sm">Quitar</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Acciones de vaciar carrito y total acumulado -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <form method="POST" action="{{ url_for('vaciar_carrito') }}">
+                <button type="submit" class="btn btn-outline-danger">Vaciar carrito</button>
+            </form>
+            <h4>Total: <span id="monto-total">{{ total }}</span></h4>
+        </div>
+
+        <hr>
+
+        <!-- Formulario para ingresar datos de pago y confirmar compra -->
+        <h4 class="mb-3">Datos de pago</h4>
+        <form id="form-pago" method="POST" action="{{ url_for('comprar') }}">
+            <div class="form-group">
+                <label for="medio_pago">Medio de pago</label>
+                <select class="form-control" name="medio_pago" id="medio_pago">
+                    <option value="TARJETA CREDITO">Tarjeta de Crédito</option>
+                    <option value="TARJETA DEBITO">Tarjeta de Débito</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="numero_tarjeta">Número de tarjeta</label>
+                <input type="text" class="form-control" name="numero_tarjeta" id="numero_tarjeta" inputmode="numeric" maxlength="19" pattern="[0-9]{15,19}" placeholder="Ej: 123456789012345">
+            </div>
+
+            <div class="form-group">
+                <label for="fecha_de_vencimiento">Fecha de vencimiento (MM/AA)</label>
+                <input type="text" class="form-control" name="fecha_de_vencimiento" id="fecha_de_vencimiento" inputmode="numeric" maxlength="5" placeholder="Ej: 12/26">
+            </div>
+
+            <div class="form-group">
+                <label for="codigo_de_seguridad">Código de seguridad</label>
+                <input type="text" class="form-control" name="codigo_de_seguridad" id="codigo_de_seguridad" inputmode="numeric" maxlength="3" placeholder="Ej: 111">
+            </div>
+
+            <!-- Selector y detalle de cuotas (solo visible cuando se elige Tarjeta de Crédito) -->
+            <div id="bloque-cuotas" class="form-group">
+                <label for="cuotas">Cantidad de cuotas (máx. 3)</label>
+                <select class="form-control" name="cuotas" id="cuotas">
+                    <option value="1">1 cuota</option>
+                    <option value="2">2 cuotas</option>
+                    <option value="3">3 cuotas</option>
+                </select>
+                <div id="detalle-cuotas" class="mt-2 p-2 bg-light border rounded small text-muted"></div>
+            </div>
+
+            <button type="submit" class="btn btn-success">Confirmar compra</button>
+            <a class="btn btn-secondary" href="{{ url_for('productos') }}">Seguir comprando</a>
+        </form>
+        {% else %}
+        <div class="alert alert-info"><strong>¡Atención!</strong> Tu carrito está vacío.</div>
+        <a class="btn btn-primary" href="{{ url_for('productos') }}">Ir a Productos</a>
+        {% endif %}
+
+        <!-- Pie de página -->
+        <footer class="pt-4 my-md-5 pt-md-5 border-top">
+            <div class="row">
+                <div class="col-12 col-md">
+                    <small class="d-block mb-3 text-muted">&copy; 2026 - Supermercado Indu Market</small>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Script para formatear campos, mostrar cuotas estimadas y validar datos antes de enviar -->
+    <script>
+    (function () {
+        const formPago = document.getElementById("form-pago");
+        if (!formPago) return;
+
+        // Referencias a campos del formulario, cuotas y alertas
+        const medioPago = document.getElementById("medio_pago");
+        const inputTarjeta = document.getElementById("numero_tarjeta");
+        const inputVenc = document.getElementById("fecha_de_vencimiento");
+        const inputCvv = document.getElementById("codigo_de_seguridad");
+        const bloqueCuotas = document.getElementById("bloque-cuotas");
+        const selectCuotas = document.getElementById("cuotas");
+        const detalleCuotas = document.getElementById("detalle-cuotas");
+        const alertaPago = document.getElementById("alerta-pago");
+        const alertaPagoTexto = document.getElementById("alerta-pago-texto");
+        const montoTotalElem = document.getElementById("monto-total");
+
+        // Muestra un mensaje de error en la alerta de la página y enfoca el campo correspondiente
+        function mostrarError(mensaje, campo) {
+            if (alertaPago && alertaPagoTexto) {
+                alertaPagoTexto.textContent = mensaje;
+                alertaPago.style.display = "block";
+            } else {
+                alert(mensaje);
+            }
+            if (campo) campo.focus();
+        }
+
+        // Oculta la alerta de error antes de revisar el formulario nuevamente
+        function ocultarError() {
+            if (alertaPago) alertaPago.style.display = "none";
+        }
+
+        // Da formato DD/MM/AAAA a un objeto Date
+        function formatearFecha(fecha) {
+            const dia = String(fecha.getDate()).padStart(2, "0");
+            const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+            const anio = fecha.getFullYear();
+            return dia + "/" + mes + "/" + anio;
+        }
+
+        // Muestra las cuotas solo para tarjeta de crédito y calcula el monto y fecha de cada pago
+        function actualizarCuotas() {
+            if (!medioPago || !bloqueCuotas || !selectCuotas || !detalleCuotas) return;
+
+            if (medioPago.value !== "TARJETA CREDITO") {
+                bloqueCuotas.style.display = "none";
+                detalleCuotas.innerHTML = "";
+                return;
+            }
+
+            bloqueCuotas.style.display = "block";
+            const numCuotas = parseInt(selectCuotas.value, 10) || 1;
+            const totalTexto = montoTotalElem ? montoTotalElem.textContent.replace(/[^0-9.,]/g, "").replace(",", ".") : "0";
+            const totalNum = parseFloat(totalTexto) || 0;
+            const valorCuota = Math.round(totalNum / numCuotas);
+            const hoy = new Date();
+            const nombresPago = ["Primer pago", "Segundo pago", "Tercer pago"];
+
+            let lineas = [];
+            for (let i = 0; i < numCuotas; i++) {
+                const fechaCuota = new Date(hoy.getFullYear(), hoy.getMonth() + i, hoy.getDate());
+                const etiquetaFecha = i === 0 ? "hoy (" + formatearFecha(fechaCuota) + ")" : formatearFecha(fechaCuota);
+                lineas.push("<div><strong>" + nombresPago[i] + ":</strong> $" + valorCuota + " — Fecha: " + etiquetaFecha + "</div>");
+            }
+            detalleCuotas.innerHTML = lineas.join("");
+        }
+
+        // Permite ingresar solo dígitos en el número de tarjeta (hasta 19)
+        if (inputTarjeta) {
+            inputTarjeta.addEventListener("input", function () {
+                this.value = this.value.replace(/[^0-9]/g, "").slice(0, 19);
+            });
+        }
+
+        // Inserta la barra "/" automáticamente en la fecha de vencimiento (MM/AA)
+        if (inputVenc) {
+            inputVenc.addEventListener("input", function () {
+                let digitos = this.value.replace(/[^0-9]/g, "").slice(0, 4);
+                if (digitos.length >= 3) {
+                    this.value = digitos.slice(0, 2) + "/" + digitos.slice(2);
+                } else {
+                    this.value = digitos;
+                }
+            });
+        }
+
+        // Permite ingresar solo 3 dígitos en el código de seguridad
+        if (inputCvv) {
+            inputCvv.addEventListener("input", function () {
+                this.value = this.value.replace(/[^0-9]/g, "").slice(0, 3);
+            });
+        }
+
+        // Actualiza el desglose de cuotas al cambiar el medio de pago o la cantidad de cuotas
+        if (medioPago) {
+            medioPago.addEventListener("change", actualizarCuotas);
+        }
+        if (selectCuotas) {
+            selectCuotas.addEventListener("change", actualizarCuotas);
+        }
+
+        actualizarCuotas();
+
+        // Valida tarjeta, vencimiento y código de seguridad al enviar el formulario
+        formPago.addEventListener("submit", function (e) {
+            ocultarError();
+
+            const tarjeta = inputTarjeta ? inputTarjeta.value.replace(/[^0-9]/g, "") : "";
+            if (tarjeta.length < 15 || tarjeta.length > 19) {
+                e.preventDefault();
+                mostrarError("El número de tarjeta debe tener entre 15 y 19 dígitos.", inputTarjeta);
+                return;
+            }
+
+            const venc = inputVenc ? inputVenc.value.trim() : "";
+            const matchVenc = /^([0-9]{2})\/([0-9]{2})$/.exec(venc);
+            const mes = matchVenc ? parseInt(matchVenc[1], 10) : 0;
+            if (!matchVenc || mes < 1 || mes > 12) {
+                e.preventDefault();
+                mostrarError("Ingresa una fecha de vencimiento válida en formato MM/AA.", inputVenc);
+                return;
+            }
+
+            const cvv = inputCvv ? inputCvv.value.replace(/[^0-9]/g, "") : "";
+            if (cvv.length !== 3) {
+                e.preventDefault();
+                mostrarError("El código de seguridad debe tener 3 dígitos.", inputCvv);
+                return;
+            }
+        });
+    })();
+    </script>
+</body>
+
+</html>
