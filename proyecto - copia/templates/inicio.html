@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Indu Market</title>
+    <!-- Estilos de Bootstrap 4 y estilos propios del proyecto -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
+</head>
+
+<body>
+    <!-- Barra superior (navbar) con logo, enlaces y botones de sesión -->
+    <div class="d-flex flex-column flex-md-row align-items-center p-3 px-md-4 mb-3 bg-white border-bottom shadow-sm">
+        <h5 class="my-0 mr-md-auto font-weight-normal">
+            <a href="{{ url_for('inicio') }}">
+                <img src="{{ url_for('static', filename='logo_horizontal.png') }}" alt="Indu Market" height="50">
+            </a>
+        </h5>
+
+        <nav class="my-2 my-md-0 mr-md-3">
+            <a class="p-2 text-dark" href="{{ url_for('productos') }}">Nuestros productos</a>
+            <!-- El enlace al carrito solo aparece si hay sesión iniciada como COMPRADOR -->
+            {% if session["usuario"] and session["rol"] == "COMPRADOR" %}
+            <a class="p-2 text-dark d-inline-flex align-items-center" href="{{ url_for('ver_carrito') }}">
+                <img src="{{ url_for('static', filename='carrito.png') }}" alt="Carrito" width="20" height="20" class="mr-1">
+                <span>({{ total_carrito }})</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <!-- Botones según si el usuario tiene sesión iniciada o no -->
+        {% if not session["usuario"] %}
+        <a class="btn btn-outline-primary" href="{{ url_for('registrar_usuario') }}">Registrarse</a>
+        {% endif %}
+        {% if session["usuario"] %}
+        <a class="btn btn-outline-danger" style="margin-left: 10px;" href="{{ url_for('cerrar_sesion') }}">Cerrar Sesión</a>
+        {% else %}
+        <a class="btn btn-outline-success" style="margin-left: 10px;" href="{{ url_for('inicio_sesion') }}">Iniciar Sesión</a>
+        {% endif %}
+    </div>
+
+    <!-- Banner principal con imagen de fondo, capa oscura suave y lema centrado -->
+    <div class="position-relative text-center text-white mb-4 overflow-hidden" style="height: 280px; background: url('{{ url_for('static', filename='banner.png') }}') center / cover no-repeat;">
+        <div class="w-100 h-100 d-flex flex-column justify-content-center align-items-center px-3" style="background-color: rgba(0, 0, 0, 0.45);">
+            <p class="font-weight-bold mb-0 text-warning" style="font-size: 3rem; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);">Calidad al mejor precio</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Encabezado de categorías con franja verde y márgenes compensados -->
+        <div class="px-3 py-2 mb-3 rounded" style="background-color: #b8e6a8; margin-left: -30px; margin-right: -30px; padding-left: 30px; padding-right: 30px;">
+            <h4 class="font-weight-bold mb-0">Categorías:</h4>
+        </div>
+
+        <!-- Cuadrícula con las 6 categorías; cada una redirige a productos filtrados por categoría -->
+        <div class="row text-center">
+            <div class="col-md-4 mb-3">
+                <a href="{{ url_for('productos', categoria=1) }}" class="btn-outline-primary btn-block py-3">
+                    <img src="{{ url_for('static', filename='frutas.jpg') }}" alt="Frutas y Verduras" class="img-fluid mb-2" style="height: 160px; object-fit: contain;">
+                    <div class="h5 font-weight-bold">Frutas y Verduras</div>
+                </a>
+            </div>
+            <div class="col-md-4 mb-3">
+                <a href="{{ url_for('productos', categoria=2) }}" class="btn-outline-primary btn-block py-3">
+                    <img src="{{ url_for('static', filename='lacteos.jpg') }}" alt="Lácteos" class="img-fluid mb-2" style="height: 160px; object-fit: contain;">
+                    <div class="h5 font-weight-bold">Lácteos</div>
+                </a>
+            </div>
+            <div class="col-md-4 mb-3">
+                <a href="{{ url_for('productos', categoria=3) }}" class="btn-outline-primary btn-block py-3">
+                    <img src="{{ url_for('static', filename='carnes.jpg') }}" alt="Carnes y Pescados" class="img-fluid mb-2" style="height: 160px; object-fit: contain;">
+                    <div class="h5 font-weight-bold">Carnes y Pescados</div>
+                </a>
+            </div>
+            <div class="col-md-4 mb-3">
+                <a href="{{ url_for('productos', categoria=4) }}" class="btn-outline-primary btn-block py-3">
+                    <img src="{{ url_for('static', filename='despensa.jpg') }}" alt="Despensa" class="img-fluid mb-2" style="height: 160px; object-fit: contain;">
+                    <div class="h5 font-weight-bold">Despensa</div>
+                </a>
+            </div>
+            <div class="col-md-4 mb-3">
+                <a href="{{ url_for('productos', categoria=5) }}" class="btn-outline-primary btn-block py-3">
+                    <img src="{{ url_for('static', filename='limpieza.jpg') }}" alt="Aseo y limpieza" class="img-fluid mb-2" style="height: 160px; object-fit: contain;">
+                    <div class="h5 font-weight-bold">Aseo y limpieza</div>
+                </a>
+            </div>
+            <div class="col-md-4 mb-3">
+                <a href="{{ url_for('productos', categoria=6) }}" class="btn-outline-primary btn-block py-3">
+                    <img src="{{ url_for('static', filename='bebidas.jpg') }}" alt="Bebidas y Licores" class="img-fluid mb-2" style="height: 160px; object-fit: contain;">
+                    <div class="h5 font-weight-bold">Bebidas y Licores</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Botón para ir al catálogo completo sin filtro de categoría -->
+        <div class="text-center mt-3">
+            <a href="{{ url_for('productos') }}" class="btn btn-primary btn-lg">Ver todos los productos ⮕</a>
+        </div>
+
+        <!-- Pie de página -->
+        <footer class="pt-4 my-md-5 pt-md-5 border-top">
+            <div class="row">
+                <div class="col-12 col-md">
+                    <small class="d-block mb-3 text-muted">&copy; 2026 - Supermercado Indu Market</small>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+
+</html>
